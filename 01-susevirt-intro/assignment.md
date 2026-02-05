@@ -36,19 +36,19 @@ This architecture allows operators to run and manage legacy virtual machines alo
 Lab Intro
 =====
 
-Welcome to the SUSE Virtualization Rodeo! In this lab, you will learn how to use SUSE Virtualization to manage virtual machines and to provide storage, backup, snapshots, and other functions for those virtual machines. Also we will learn about the integration of Rancher Prime with SUSE Virtualization and how to provision Kubernetes workloads using SUSE Virtualization as a Cloud Platform. Our lab consists of a few components that are important to understand:
+Welcome to the SUSE Virtualization Rodeo! In this workshop, you will learn how to use SUSE Virtualization to manage virtual machines and to provide storage, backup, snapshots, and other functions for those virtual machines. Also you´ll learn about the integration of Rancher Prime with SUSE Virtualization and how to provision Kubernetes workloads using SUSE Virtualization as a Cloud Platform. Our lab consists of a few components that are important to understand:
 
-First, we have deployed a SUSE Virtualization cluster for you to use, and installed Portworx Enterprise on the cluster.
+First, we have deployed a SUSE Virtualization cluster for you to use, but there are a few steps you´ll have to perform to have the cluster fully functional.
 
 We have also deployed a Rancher Prime management server to manage the SUSE Virtualization cluster. Although it is not strictly necessary to use Rancher Prime to manage SUSE Virtualization, it is a convenient way to manage multiple Kubernetes clusters and VMs from a single interface.
 
-While the Harvester UI is excellent for standalone VM management, Rancher Prime acts as an orchestration layer that unifies your VMs and Kubernetes clusters under one identity and security umbrella.
+SUSE Virtualization has an UI (based on Rancher). Although, the UI is enough for single cluster management it falls short to manage multiple clusters or to extract all the capabilities of Rancher Primer and SUSE Virtualization working together. Rancher Prime acts as an orchestration layer that unifies your VMs and Kubernetes clusters under one identity and security umbrella.
 
 
 Connecting to SUSE Virtualization
 =====
 
-In this lab, we will be interacting with SUSE Virtualization using SUSE Rancher Prime. Rancher Prime integrates with SUSE Virtualization to provide a "single pane of glass" for managing both traditional virtual machines and Kubernetes clusters within a unified interface. This integration significantly simplifies operations by centralizing authentication and Role-Based Access Control (RBAC) across the entire infrastructure stack. By treating Harvester as a cloud provider, operators can easily provision and manage guest Kubernetes clusters (RKE2/K3s) directly on top of the virtualization layer with automatic support for storage and load balancing. Ultimately, it bridges the gap between more traditional IT and cloud-native environments, allowing teams to consolidate workloads and eliminate the need for separate management silos.
+In this lab, we will be interacting with SUSE Virtualization using SUSE Rancher Prime. Rancher Prime integrates with SUSE Virtualization to provide a "single pane of glass" for managing both traditional virtual machines and Kubernetes clusters within a unified interface. This integration significantly simplifies operations by centralizing authentication and Role-Based Access Control (RBAC) across the entire infrastructure stack. By treating SUSE Virtualization as a cloud provider, operators can easily provision and manage guest Kubernetes clusters (RKE2/K3s) directly on top of the virtualization layer with automatic support for storage and load balancing. Ultimately, it bridges the gap between more traditional IT and cloud-native environments, allowing teams to consolidate workloads and eliminate the need for separate management silos.
 
 ### Logging in to the Rancher Prime UI
 
@@ -84,7 +84,7 @@ In this section, we will configure our SUSE Virtualization cluster so that it is
 
 A virtual machine network allows our virtual machines to communicate with each other, as well as with the outside world. In this lab, we will create a network that our virtual machines can use that is on the same network as our management network. This will allow our virtual machines to access the Internet, as well as allow us to connect to our virtual machine.
 
-- Log in to the Rancher Prime UI and selecting the `harvester` cluster
+- Log in to the Rancher Prime UI and selecting the `suse-virt` cluster
 - Select the `Network` menu item from the left-hand menu
 - Select the `Virtual Machine Networks` item, and then click the `Create` button
 
@@ -95,6 +95,9 @@ A virtual machine network allows our virtual machines to communicate with each o
 - Select the `mgmt` Cluster Network (which determines which network we will connect our `vmnet` network to)
 - Then click the `Create` button
 
+> [!NOTE]
+> If your hardware has more physical networks you can select another network. It is a good practice to have a data network and a management network splitting the traffic and responsabilities in the network.
+
 ![03-create_vm_network.gif](../assets/03-create_vm_network.gif)
 
 Excellent! We have now created a network for our virtual machines to use!
@@ -102,59 +105,75 @@ Excellent! We have now created a network for our virtual machines to use!
 > [!NOTE]
 > The above is an example of only one type of network that SUSE Virtualization can provide. SUSE virtualization also supports tagging, load-balancer configurations, and other software defined networking services.
 
-## Upload a VM Cloud Image
+## TASK: Create an IP Pool
 
-One of the most common ways to provision a virtual machine is to use a cloud image. A cloud image is a pre-configured disk image that contains an operating system and any necessary software. In this lab, we will use a cloud image to provision our virtual machine.
+SUSE Virtualization it is not only a Virtualization platform it is based on Kubernetes and designed to also run Kubernertes clusters on it. Later today we will provision a K3s cluster that will need IPs for its loadbalancer and for the apps running on it. SUSE Virtualization provides a feature called IP Pool, and it provides a range of IPs for the clusters deployed on that same namespace (it can be morea than one).
 
+- Log in to the Rancher Prime UI and selecting the `suse-virt` cluster
+- Select the `Network` menu item from the left-hand menu
+- Select the `IP Pools` item, and then click the `Create` button
+- Go to the `Range` tab to specify the IP ranges for the IP Pool. You can add multiple IP Ranges. 
+- The `Range`
+- Go to the `Selector` tab to specify the `Scope` and `Priority`.
+- Select the default/mgmt-network as `VM Network` value and select default as `Namespace`
 
-- Click on the `Images` menu item
-
-- Click the `Create` button
-
-![04-create_vm_image.gif](../assets/04-create_vm_image.gif)
-
-- Give the image a name of `leap`
-
-- Paste the following text in to the `URL` field:
-
-```txt
-https://mirror.rackspace.com/openSUSE/distribution/openSUSE-current/appliances/openSUSE-Leap-15.6-Minimal-VM.x86_64-Cloud.qcow2
-```
+![02-create_vm_network.gif](../assets/02-create_vm_network.gif)
 
 - Then click the `Create` button
 
-![05-create_vm_image.gif](../assets/05-create_vm_image-2.gif)
-
->[!NOTE]
-> The download will take a couple of minutes to complete
-
-> **Editors Note:**
-> We did not change the storage class that the image used because we have already set the default to Portworx's `px-csi-vm`
-
-Excellent! We have now created a cloud image. Now we can use this image to deploy new virtual machines.
-
-## TASK: Upload an ISO Image
-
-Another common way to provision a virtual machine is to use an ISO image. An ISO image is a disk image that contains an operating system installer. In this lab, we will use an ISO image to provision our virtual machine.
-
-- Click on the `Images` menu item
-- Click the `Create` button
-
-![04-create_vm_image.gif](../assets/04-create_vm_image.gif)
-
-- Give the image a name of `leap-iso`
-- Set the `URL` to:
-
-```txt
-https://download.opensuse.org/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Current.iso
-
-```
-- Click the `Create` button.
-
-![06-create_iso.gif](../assets/06-create_iso-2.gif)
-
-
-> **Editors Note:**
-> ISO images do not seem to be working. We will need a fix, or to remove this section
+### Upload a VM Cloud Image
+#
+#One of the most common ways to provision a virtual machine is to use a cloud image. A cloud image is a pre-configured disk image that contains an operating system and any necessary software. In this lab, we will use a cloud image to provision our virtual machine.
+#
+#
+#- Click on the `Images` menu item
+#
+#- Click the `Create` button
+#
+#![04-create_vm_image.gif](../assets/04-create_vm_image.gif)
+#
+#- Give the image a name of `leap`
+#
+#- Paste the following text in to the `URL` field:
+#
+#```txt
+#https://mirror.rackspace.com/openSUSE/distribution/openSUSE-current/appliances/openSUSE-Leap-15.6-Minimal-VM.x86_64-Cloud.qcow2
+#```
+#
+#- Then click the `Create` button
+#
+#![05-create_vm_image.gif](../assets/05-create_vm_image-2.gif)
+#
+#>[!NOTE]
+#> The download will take a couple of minutes to complete
+#
+#> **Editors Note:**
+#> Adapt the storage class accordingly with your needs.
+#
+#Excellent! We have now created a cloud image. Now we can use this image to deploy new virtual machines.
+#
+### TASK: Upload an ISO Image
+#
+#Another common way to provision a virtual machine is to use an ISO image. An ISO image is a disk image that contains an operating system installer. In this lab, we will use an ISO image to provision our virtual machine.
+#
+#- Click on the `Images` menu item
+#- Click the `Create` button
+#
+#![04-create_vm_image.gif](../assets/04-create_vm_image.gif)
+#
+#- Give the image a name of `leap-iso`
+#- Set the `URL` to:
+#
+#```txt
+#https://download.opensuse.org/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Current.iso
+#
+#```
+#- Click the `Create` button.
+#
+#![06-create_iso.gif](../assets/06-create_iso-2.gif)
+#
+#
+#> **Editors Note:**
+#> ISO images do not seem to be working. We will need a fix, or to remove this section
 
 Well done! Click the `Check` button to move on to the next lesson!

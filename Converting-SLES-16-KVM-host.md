@@ -1,159 +1,5 @@
 ## Guide: Converting SLES 16 into a KVM Hypervisor
 
-This guide adapts the principles of setting up a virtualization environment  for **SUSE Linux Enterprise Server (SLES) 16**, utilizing the latest platform standards such as **NetworkManager** and **SELinux**.
-
----
-
-### Step 1: Verify Hardware Support
-
-Before installation, verify that your hardware and kernel support virtualization.
-
-* 
-**Check CPU Virtualization**: Run `lscpu | grep Virtualization` to ensure VT-x or AMD-V is enabled.
-
-
-* 
-**Check Kernel Modules**: Run `lsmod | grep kvm` to confirm the KVM modules are loaded.
-
-
-
-### Step 2: Install KVM and Management Patterns
-
-Unlike Ubuntu, which uses individual packages, SLES uses **Patterns** to ensure all dependencies and SUSE-validated configurations are installed.
-
-* **Install Hypervisor Tools**: Run `sudo zypper install -t pattern kvm_server kvm_tools`.
-* **Initialize Libvirt**: Start and enable the virtualization daemon:
-```bash
-sudo systemctl enable --now libvirtd
-
-```
-
-
-
-### Step 3: Network Bridge Configuration
-
-SLES 16 defaults to **NetworkManager** for all networking tasks. A bridge allows your Virtual Machines (VMs) to appear as physical nodes on your network.
-
-1. **Create the Bridge (`br0`)**:
-```bash
-sudo nmcli con add type bridge ifname br0 con-name br0
-
-```
-
-
-2. 
-**Attach Physical Interface**: Identify your interface (e.g., `eth0`) and attach it to the bridge:
-
-
-```bash
-sudo nmcli con add type bridge-slave ifname eth0 con-name br0-slave master br0
-
-```
-
-
-3. **Activate**:
-```bash
-sudo nmcli con up br0
-
-```
-
-
-
-### Step 4: Web-Based Management (Cockpit)
-
-For an easy-to-use graphical interface to manage your VMs, install the Cockpit machines module.
-
-* 
-**Install Cockpit**: `sudo zypper install cockpit cockpit-machines`.
-
-
-* **Configure Firewall**: SLES 16 requires explicit firewall rules for Cockpit:
-```bash
-sudo firewall-cmd --permanent --add-service=cockpit
-sudo firewall-cmd --reload
-
-```
-
-
-* 
-**Access**: Open `https://[Your-IP]:9090` in your browser.
-
-
-
----
-
-## Ansible Playbooks for SLES 16 KVM
-
-Below are the modular playbooks to automate this deployment.
-
-### 1. `site.yml` (The Main Playbook)
-
-```yaml
----
-- name: Deploy KVM Hypervisor on SLES 16
-  hosts: hypervisors
-  become: true
-  vars:
-    bridge_name: "br0"
-    physical_nic: "eth0" # Update to match your actual NIC
-
-  tasks:
-    - name: Install SLES KVM Patterns
-      zypper:
-        name:
-          - pattern:kvm_server
-          - pattern:kvm_tools
-          - cockpit
-          - cockpit-machines
-        state: present
-
-    - name: Ensure libvirtd is active
-      systemd:
-        name: libvirtd
-        enabled: yes
-        state: started
-
-    - name: Configure Network Bridge
-      community.general.nmcli:
-        type: bridge
-        conn_name: "{{ bridge_name }}"
-        ifname: "{{ bridge_name }}"
-        state: present
-
-    - name: Attach NIC to Bridge
-      community.general.nmcli:
-        type: bridge-slave
-        conn_name: "{{ bridge_name }}-slave"
-        ifname: "{{ physical_nic }}"
-        master: "{{ bridge_name }}"
-        state: present
-
-    - name: Open Firewall Ports
-      ansible.posix.firewalld:
-        service: "{{ item }}"
-        permanent: yes
-        state: enabled
-      loop:
-        - cockpit
-        - libvirt
-        - libvirt-relays
-
-    - name: Reload Firewalld
-      service:
-        name: firewalld
-        state: reloaded
-
-    - name: Start Cockpit Web Console
-      systemd:
-        name: cockpit.socket
-        enabled: yes
-        state: started
-
-```
-
-
-## Guide: Converting SLES 16 into a KVM Hypervisor
-
 This guide adapts the principles of setting up a virtualization environment for **SUSE Linux Enterprise Server (SLES) 16**. It incorporates the platform's shift to **NetworkManager** and its specific package management system.
 
 ---
@@ -197,7 +43,6 @@ SLES 16 utilizes **NetworkManager** for networking. A bridge allows your Virtual
 1. **Create the Bridge (`br0`)**:
 ```bash
 sudo nmcli con add type bridge ifname br0 con-name br0
-[cite_start]``` [cite: 27]
 
 ```
 
@@ -208,7 +53,6 @@ sudo nmcli con add type bridge ifname br0 con-name br0
 
 ```bash
 sudo nmcli con add type bridge-slave ifname eth0 con-name br0-slave master br0
-[cite_start]``` [cite: 33]
 
 ```
 
