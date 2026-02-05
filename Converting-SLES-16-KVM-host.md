@@ -246,51 +246,78 @@ sudo firewall-cmd --reload
 
 ## Ansible Playbooks for SLES 16 KVM
 
-Below is the consolidated Ansible playbook to automate this deployment on SLES 16.
+Below is the consolidated Ansible playbook to automate this deployment on SLES 16. Be aware that the playbook is meant ro run on your Virtualization host running SLES16. You can run it with: ```ansible-playbook kvm_setup.yml --ask-become-pass```, it will install and configure all the elements needed.
 
 ### `kvm_setup.yml`
 
 ```yaml
----
+ ---
 - name: Deploy KVM Hypervisor on SLES 16
-  hosts: hypervisors
+  hosts: localhost
+  connection: local
   become: true
   vars:
     bridge_name: "br0"
-    [cite_start]physical_nic: "eth0" # Update to match your actual NIC [cite: 29]
+    physical_nic: "eth0"  # Update to match your actual NIC
+    bridge_ip: "192.168.1.10/24"  # Set your bridge IP
+    gateway: "192.168.1.1"  # Set your gateway
 
   tasks:
-    - name: Install SLES KVM Patterns and Cockpit
-      zypper:
+    - name: Install KVM patterns
+      community.general.zypper:
         name:
-          - pattern:kvm_server
-          - pattern:kvm_tools
+          - kvm_server
+          - kvm_tools
+        type: pattern
+        state: present
+
+    - name: Install Cockpit and virtualization packages
+      community.general.zypper:
+        name:
           - cockpit
           - cockpit-machines
-        [cite_start]state: present [cite: 24, 38]
+          - libvirt
+          - qemu-kvm
+          - virt-install
+        state: present
 
-    - name: Ensure libvirtd is active
-      systemd:
+    - name: Ensure libvirtd is enabled and started
+      ansible.builtin.systemd:
         name: libvirtd
         enabled: yes
-        [cite_start]state: started [cite: 24]
+        state: started
 
-    - name: Configure Network Bridge
+    - name: Create bridge connection with NetworkManager
       community.general.nmcli:
         type: bridge
         conn_name: "{{ bridge_name }}"
         ifname: "{{ bridge_name }}"
-        [cite_start]state: present [cite: 27]
+        ip4: "{{ bridge_ip }}"
+        gw4: "{{ gateway }}"
+        autoconnect: yes
+        state: present
 
-    - name: Attach NIC to Bridge
+    - name: Attach physical NIC to bridge
       community.general.nmcli:
         type: bridge-slave
         conn_name: "{{ bridge_name }}-slave"
         ifname: "{{ physical_nic }}"
         master: "{{ bridge_name }}"
-        [cite_start]state: present [cite: 33]
+        autoconnect: yes
+        state: present
 
-    - name: Open Firewall Ports for Cockpit and Libvirt
+    - name: Bring up bridge connection
+      ansible.builtin.command:
+        cmd: nmcli connection up {{ bridge_name }}
+      changed_when: false
+
+    - name: Ensure firewalld is enabled and started
+      ansible.builtin.systemd:
+        name: firewalld
+        enabled: yes
+        state: started
+
+    - name: Open firewall ports for Cockpit and Libvirt
       ansible.posix.firewalld:
         service: "{{ item }}"
         permanent: yes
@@ -298,19 +325,26 @@ Below is the consolidated Ansible playbook to automate this deployment on SLES 1
       loop:
         - cockpit
         - libvirt
-        - libvirt-relays
+        - libvirt-tls
 
-    - name: Reload Firewalld
-      service:
+    - name: Reload firewalld
+      ansible.builtin.systemd:
         name: firewalld
         state: reloaded
 
-    - name: Start Cockpit Web Console
-      systemd:
+    - name: Enable and start Cockpit socket
+      ansible.builtin.systemd:
         name: cockpit.socket
         enabled: yes
-        [cite_start]state: started [cite: 38]
+        state: started
 
+    - name: Verify KVM capabilities
+      ansible.builtin.command: virt-host-validate qemu
+      register: kvm_validation
+      changed_when: false
+      failed_when: false
+
+    - name: Display KVM validation results
+      ansible.builtin.debug:
+        var: kvm_validation.stdout_lines
 ```
-
-Would you like me to help you create a specific Ansible inventory or a playbook for deploying your first SLES 16 guest VM?
