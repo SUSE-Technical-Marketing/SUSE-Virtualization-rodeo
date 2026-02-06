@@ -125,6 +125,33 @@ SUSE Virtualization it is not only a Virtualization platform it is based on Kube
 
 - Then click the `Create` button
 
+
+## TASK: Create a Storage Class
+
+SUSE Virtualization already provides a storage class on top of the longhorn provider. It´s quite possible that in the future you need another StorageClass for diverse reasons, in this lab we will guide you through the StorageClass creation.
+
+- On the SUSE Virtualization UI go in the left menu to `Advanced > StorageClasses`
+
+![01-adv_storage_class.gif](../assets/01-adv_storage_class.gif)
+
+Now in the general information section, configure the following:
+
+- Select a name for the SorageClass and fill it in the `Name`section
+- Write a description on the `Description` field
+- Pick Longhorn from the `Provisioner`drop-down menu
+
+After the basics we need to provide the basic parameters
+
+- `Number of replicas` for each Longhorn volume. Set it to three
+- `Stale Replica Timeout` leave it set uo to 30', this is the time Longhorn waits before cleaning out a replica with the status `ERROR`
+- `Node Selector`is optional and depends on node tagging, leave it empty
+- `Disk Selector` is also optional, disk tags can be created using `Host > Edit Config`
+- `Migratable` this enables the live Migration feature for the volumen inside the StorageClass. Set it to `Yes`
+
+>[!NOTE]
+> If a StorageClass with a replica count of 1 is used to create a volume that is attached to a virtual machine, that virtual machine is considered non-migratable.
+
+There´s a `Customize`
 ### Upload a VM Cloud Image
 
 One of the most common ways to provision a virtual machine is to use a cloud image. A cloud image is a pre-configured disk image that contains an operating system and any necessary software. In this lab, we will use a cloud image to provision our virtual machine.
