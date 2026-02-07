@@ -2,8 +2,8 @@
 slug: harvester-portworx-overview
 id: eu8fvp8sytmr
 type: challenge
-title: SUSE Virtualization - Portworx Overview
-teaser: Overview of Portworx and Kubevirt Storage basics
+title: Your first VM with SUSE Virtualization
+teaser: Understand VM provisioning
 tabs:
 - id: qb6uoe5rxt6s
   title: Terminal
@@ -105,12 +105,12 @@ Data volumes are deployed as a Kubernetes custom resource definition (CRD). The 
 apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataVolume
 metadata:
-  name: vm-root
+  name: vm-test
   namespace: default
 spec:
   source:
     http:
-      url: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img"
+      url: "https://download.opensuse.org/repositories/Cloud:/Images:/Leap_15.6/images/openSUSE-Leap-15.6.x86_64-NoCloud.qcow2"
   storage:
     volumeMode: Block
     storageClassName: longhorn-vm
@@ -134,7 +134,7 @@ This can be used by CDI controllers when creating a PVC for DV. That way the Dat
 
 Storage profiles are automatically created when a new storage class is created. It will use a set of default parameters provided by the CDI operator, but the values can be overridden.
 
-Let's look at the configuration parameters of the `px-csi-vm` storage profile that is used to provide storage for VMs.
+Let's look at the configuration parameters of the `longhorn-vm` storage profile that is used to provide storage for VMs.
 
 ```bash,run
 kubectl get storageprofile px-csi-vm -o yaml

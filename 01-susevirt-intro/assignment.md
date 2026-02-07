@@ -2,8 +2,8 @@
 slug: harvester-overview
 id: l5se76zdmayc
 type: challenge
-title: SUSE Virtualization Overview
-teaser: Overview of the SUSE Virtualization Platform and Creating a VM
+title: Intro to SUSE Virtualization, Infrastructure Plumbing 
+teaser: Overview of the SUSE Virtualization Platform and VM
 tabs:
 - id: vfak9uxp3bw4
   title: Terminal
@@ -136,7 +136,7 @@ SUSE Virtualization already provides a storage class on top of the longhorn prov
 
 Now in the general information section, configure the following:
 
-- Select a name for the SorageClass and fill it in the `Name`section
+- The name for the SorageClass will be `longhorn-vm` fill it in the `Name`section
 - Write a description on the `Description` field
 - Pick Longhorn from the `Provisioner`drop-down menu
 
