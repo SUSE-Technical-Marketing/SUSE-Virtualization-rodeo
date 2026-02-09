@@ -2,8 +2,8 @@
 slug: harvester-overview
 id: l5se76zdmayc
 type: challenge
-title: SUSE Virtualization Overview
-teaser: Overview of the SUSE Virtualization Platform and Creating a VM
+title: Intro to SUSE Virtualization, Infrastructure Plumbing 
+teaser: Overview of the SUSE Virtualization Platform and VM
 tabs:
 - id: vfak9uxp3bw4
   title: Terminal
@@ -78,7 +78,7 @@ From the Rancher Prime UI, select the `Virtualization Management` menu item from
 Configuring our SUSE Virtualization Cluster
 =====
 
-In this section, we will configure our SUSE Virtualization cluster so that it is ready to run virtual machines. This includes creating a network, as well as loading an ISO image and/or Cloud image we can use to provision virtual machines.
+In this section, we will configure our SUSE Virtualization cluster so that it is ready to run virtual machines. This includes creating a network, an IP Pool for the Kubernetes clusters and as well as loading an ISO image and/or Cloud image we can use to provision virtual machines.
 
 ## TASK: Create a Virtual Machine Network
 
@@ -88,7 +88,7 @@ A virtual machine network allows our virtual machines to communicate with each o
 - Select the `Network` menu item from the left-hand menu
 - Select the `Virtual Machine Networks` item, and then click the `Create` button
 
-![02-create_vm_network.gif](../assets/02-create_vm_network.gif)
+![01-select_network.gif](../assets/01-select_network.gif)
 
 - Give our virtual machine network a name of `vmnet`
 - Change the type to `UntaggedNetwork`
@@ -98,7 +98,7 @@ A virtual machine network allows our virtual machines to communicate with each o
 > [!NOTE]
 > If your hardware has more physical networks you can select another network. It is a good practice to have a data network and a management network splitting the traffic and responsabilities in the network.
 
-![03-create_vm_network.gif](../assets/03-create_vm_network.gif)
+![01-create_vm_network.gif](../assets/01-create_vm_network.gif)
 
 Excellent! We have now created a network for our virtual machines to use!
 
@@ -112,68 +112,75 @@ SUSE Virtualization it is not only a Virtualization platform it is based on Kube
 - Log in to the Rancher Prime UI and selecting the `suse-virt` cluster
 - Select the `Network` menu item from the left-hand menu
 - Select the `IP Pools` item, and then click the `Create` button
+
+![01-create_ip_pool.gif](../assets/01-create_ip_pool.gif)
+
 - Go to the `Range` tab to specify the IP ranges for the IP Pool. You can add multiple IP Ranges. 
 - The `Range`
+
+![01-create_ip_range.gif](../assets/01-create_ip_range.gif)
+
 - Go to the `Selector` tab to specify the `Scope` and `Priority`.
 - Select the default/mgmt-network as `VM Network` value and select default as `Namespace`
 
-![02-create_vm_network.gif](../assets/02-create_vm_network.gif)
+- Then click the `Create` button
+
+
+## TASK: Create a Storage Class
+
+SUSE Virtualization already provides a storage class on top of the longhorn provider. It´s quite possible that in the future you need another StorageClass for diverse reasons, in this lab we will guide you through the StorageClass creation.
+
+- On the SUSE Virtualization UI go in the left menu to `Advanced > StorageClasses`
+
+![01-adv_storage_class.gif](../assets/01-adv_storage_class.gif)
+
+Now in the general information section, configure the following:
+
+- The name for the SorageClass will be `longhorn-vm` fill it in the `Name`section
+- Write a description on the `Description` field
+- Pick Longhorn from the `Provisioner`drop-down menu
+
+After the basics we need to provide the basic parameters
+
+- `Number of replicas` for each Longhorn volume. Set it to three
+- `Stale Replica Timeout` leave it set uo to 30', this is the time Longhorn waits before cleaning out a replica with the status `ERROR`
+- `Node Selector`is optional and depends on node tagging, leave it empty
+- `Disk Selector` is also optional, disk tags can be created using `Host > Edit Config`
+- `Migratable` this enables the live Migration feature for the volumen inside the StorageClass. Set it to `Yes`
+
+>[!NOTE]
+> If a StorageClass with a replica count of 1 is used to create a volume that is attached to a virtual machine, that virtual machine is considered non-migratable.
+
+There´s a `Customize`
+### Upload a VM Cloud Image
+
+One of the most common ways to provision a virtual machine is to use a cloud image. A cloud image is a pre-configured disk image that contains an operating system and any necessary software. In this lab, we will use a cloud image to provision our virtual machine.
+
+
+- Click on the `Images` menu item
+
+- Click the `Create` button
+
+![01-create_vm_image.gif](../assets/01-create_vm_image.gif)
+
+- Give the image a name of `leap`
+
+- Paste the following text in to the `URL` field:
+
+```txt
+https://mirror.rackspace.com/openSUSE/distribution/openSUSE-current/appliances/openSUSE-Leap-15.6-Minimal-VM.x86_64-Cloud.qcow2
+```
 
 - Then click the `Create` button
 
-### Upload a VM Cloud Image
-#
-#One of the most common ways to provision a virtual machine is to use a cloud image. A cloud image is a pre-configured disk image that contains an operating system and any necessary software. In this lab, we will use a cloud image to provision our virtual machine.
-#
-#
-#- Click on the `Images` menu item
-#
-#- Click the `Create` button
-#
-#![04-create_vm_image.gif](../assets/04-create_vm_image.gif)
-#
-#- Give the image a name of `leap`
-#
-#- Paste the following text in to the `URL` field:
-#
-#```txt
-#https://mirror.rackspace.com/openSUSE/distribution/openSUSE-current/appliances/openSUSE-Leap-15.6-Minimal-VM.x86_64-Cloud.qcow2
-#```
-#
-#- Then click the `Create` button
-#
-#![05-create_vm_image.gif](../assets/05-create_vm_image-2.gif)
-#
-#>[!NOTE]
-#> The download will take a couple of minutes to complete
-#
-#> **Editors Note:**
-#> Adapt the storage class accordingly with your needs.
-#
-#Excellent! We have now created a cloud image. Now we can use this image to deploy new virtual machines.
-#
-### TASK: Upload an ISO Image
-#
-#Another common way to provision a virtual machine is to use an ISO image. An ISO image is a disk image that contains an operating system installer. In this lab, we will use an ISO image to provision our virtual machine.
-#
-#- Click on the `Images` menu item
-#- Click the `Create` button
-#
-#![04-create_vm_image.gif](../assets/04-create_vm_image.gif)
-#
-#- Give the image a name of `leap-iso`
-#- Set the `URL` to:
-#
-#```txt
-#https://download.opensuse.org/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Current.iso
-#
-#```
-#- Click the `Create` button.
-#
-#![06-create_iso.gif](../assets/06-create_iso-2.gif)
-#
-#
-#> **Editors Note:**
-#> ISO images do not seem to be working. We will need a fix, or to remove this section
+![01-upload_vm_image.gif](../assets/01-upload_vm_image-2.gif)
+
+>[!NOTE]
+> The download will take a couple of minutes to complete
+
+> **Editors Note:**
+> Adapt the storage class accordingly with your needs.
+
+Excellent! We have now created a cloud image. Now we can use this image to deploy new virtual machines.
 
 Well done! Click the `Check` button to move on to the next lesson!

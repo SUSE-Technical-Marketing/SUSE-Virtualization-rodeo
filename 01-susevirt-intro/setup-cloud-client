@@ -9,22 +9,22 @@ kubectl config set-cluster susevirt-through-rancher --server=https://$HARVESTER_
 kubectl config set-context susevirt-through-rancher --cluster susevirt-through-rancher --user rancher-bearer
 kubectl config use-context susevirt-through-rancher
 
-cat <<EOF | kubectl apply  -f -
-allowVolumeExpansion: true
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: px-csi-vm
-parameters:
-  io_profile: auto
-  repl: "2"
-provisioner: pxd.portworx.com
-reclaimPolicy: Delete
-volumeBindingMode: Immediate
-EOF
-
-kubectl patch storageclass harvester-longhorn -p '{"metadata": {"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
-kubectl patch storageclass px-csi-vm -p '{"metadata": {"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
+#cat <<EOF | kubectl apply  -f -
+#allowVolumeExpansion: true
+#apiVersion: storage.k8s.io/v1
+#kind: StorageClass
+#metadata:
+#  name: px-csi-vm
+#parameters:
+#  io_profile: auto
+#  repl: "2"
+#provisioner: pxd.portworx.com
+#reclaimPolicy: Delete
+#volumeBindingMode: Immediate
+#EOF
+#
+#kubectl patch storageclass harvester-longhorn -p '{"metadata": {"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
+#kubectl patch storageclass px-csi-vm -p '{"metadata": {"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
 
 # I am so sorry...
 LEAP_IMAGE=$(\
